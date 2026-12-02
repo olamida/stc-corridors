@@ -1,7 +1,6 @@
 # Contributing
 
-1. Fork the repository and create a branch.
-2. Install `requirements.txt` and run `pytest -q`.
-3. Keep new scenarios seeded; add a test for any behaviour change.
-4. Recompute numbers in `results/` rather than editing README prose.
-5. Open an issue first for large changes. Please include no private data.
+Run tests with `pip install -r requirements.txt && pytest -q`.
+Open an issue for bugs or for the known deadlock in the 3+3 corridor squeeze.
+Keep every README number tied to `results/*.csv`; keep the Limitations section.
+Use synthetic data only. Pull requests should add a test with a fix.

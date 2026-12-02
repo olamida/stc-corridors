@@ -2,12 +2,37 @@
 
 ![ci](https://github.com/olamida/stc-corridors/actions/workflows/ci.yml/badge.svg)
 
-
 **Decentralized Spatio-Temporal Corridor (STC) negotiation for mixed ground and aerial agents, under packet loss. Pure-Python simulation: no hardware, no ROS, no GPU.**
 
 ![Mixed ground/air traffic, 30% packet loss](figures/demo_mixed_city.gif)
 
 *16 agents (8 drones descending to street-level landing pads, 8 ground vehicles) share a street grid. Every agent plans alone, broadcasts its next 12 ticks as a "corridor", and yields when it hears a higher-priority corridor. 30% of all messages are dropped. Zero collisions in this run.*
+
+## At a glance
+
+![Infographic summarising the stc-corridors results](figures/infographic.png)
+
+![Animation: Existing demo animation of the corridor planner.](figures/demo_mixed_city.gif)
+
+*Existing demo animation of the corridor planner. Regenerate with `python experiments/make_media.py`.*
+
+## Research context
+
+**Problem.** Fleets of ground vehicles and drones that share urban space (inspection, delivery, yard logistics) must avoid each other without a central server that can fail or become a latency bottleneck, over radio links that drop messages. Multi-agent path finding (MAPF) gives good plans when communication is perfect; much less is known about how much *lookahead broadcast* a decentralized protocol needs when messages are lost. **Decision it informs:** how long a planning horizon, and so how much radio bandwidth, a lossy decentralized fleet must provision for a target collision-free rate.
+
+**Published methods this repository implements or compares.**
+* **Prioritized planning** (Erdmann & Lozano-Perez 1987) and **cooperative A\* in space-time** (Silver 2005) are the planning layer.
+* **Conflict-Based Search** (Sharon et al. 2015) is the optimal MAPF reference this repository does *not* implement or beat.
+* The corridor reservation is a **lookahead-window broadcast** protocol; the formal follow-up is [`stc-formal`](../stc-formal), and a **control-barrier-function** safety filter (Ames et al. 2019) is the planned tracking layer.
+* RACER (Zhou et al. 2023) is a deployed example of decentralized multi-UAV coordination, cited for context only.
+
+**Industry tools this maps to (next steps, not used here).** ROS 2 with Gazebo or PX4 SITL (continuous dynamics, sensor noise), CARLA (ground traffic), standard MAPF benchmark maps for scaling. None of these is used here; this repository is the discrete-world protocol study that precedes them.
+
+**Open research questions.**
+* What is the probability of a missed conflict as a function of loss rate and horizon, and can it be bounded (see `stc-formal`)?
+* How can deadlock in the narrow 3+3 corridor be resolved (dynamic priorities, explicit negotiation) without losing decentralization?
+* Does the horizon/loss trade-off survive bursty, range-dependent radio loss and 50+ agents?
+
 
 ## The question
 
@@ -17,7 +42,7 @@ This project tests one concrete idea:
 
 > Each agent reserves a short **4D corridor** `(x, y, z, t)` ahead of itself and broadcasts it. Conflicts are resolved by priority-based yielding. Because the corridor covers *H* ticks ahead, a neighbour gets *H* chances to hear about a conflict before it happens, so the protocol can tolerate message loss.
 
-**Research question:** *how does corridor lookahead H trade safety, delay and bandwidth when the network drops packets?*
+**Research question:** *when many ground and aerial vehicles share space without a central server and packets are lost, how much corridor lookahead H keeps operation collision-free, and what does it cost in delay and bandwidth?*
 
 ## How it works
 
@@ -134,25 +159,14 @@ This is v0.1 of a longer line of work on **resource-constrained, communication-d
 
 Prioritized planning (Erdmann & Lozano-Pérez, 1987), Cooperative A* (Silver, 2005) and Conflict-Based Search (Sharon et al., 2015) from multi-agent path finding; HKUST's RACER for decentralized multi-UAV exploration. This repository does not claim to improve on any of them; it studies how a *lookahead-window* protocol behaves under lossy communication.
 
-
-## Simulated animation
-
-[![Mixed ground/air traffic at 30% packet loss](figures/demo_mixed_city.gif)](figures/demo_mixed_city.gif)
-
-*Mixed ground/air traffic at 30% packet loss. Regenerate with `python experiments/make_demo.py 15`; the frames are produced by this project's own simulator.*
-
-
-## How this connects
-
-Formal companion: [`stc-formal`](https://github.com/olamida/stc-formal). Application study: [`pipeline-patrol-swarm`](https://github.com/olamida/pipeline-patrol-swarm). Longer plan: [`docs/PROJECT_LADDER.md`](docs/PROJECT_LADDER.md).
-
-## Portfolio documentation
-
-- [`APP-GUIDE.md`](APP-GUIDE.md) — work executed and work still to do.
-- [`USER-GUIDE.md`](USER-GUIDE.md) — end-user manual.
-- [`PENDING-TASKS.md`](PENDING-TASKS.md) — AI session-continuity ledger.
-- [`SYSTEM-DOCUMENTATION.md`](SYSTEM-DOCUMENTATION.md) — developer/architecture reference.
-
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## References
+
+1. Erdmann, M. and Lozano-Perez, T. (1987). On multiple moving objects. *Algorithmica* 2, 477-521. doi:10.1007/BF01840371
+2. Silver, D. (2005). Cooperative pathfinding. *AIIDE 2005*, AAAI. https://ojs.aaai.org/index.php/AIIDE/article/view/18726
+3. Sharon, G., Stern, R., Felner, A. and Sturtevant, N. R. (2015). Conflict-based search for optimal multi-agent pathfinding. *Artificial Intelligence* 219, 40-66.
+4. Ames, A. D., Coogan, S., Egerstedt, M., Notomista, G., Sreenath, K. and Tabuada, P. (2019). Control barrier functions: theory and applications. *European Control Conference (ECC) 2019*. arXiv:1903.11199
+5. Zhou, B., Xu, H. and Shen, S. (2023). RACER: rapid collaborative exploration with a decentralized multi-UAV system. *IEEE Transactions on Robotics*. arXiv:2209.08533
